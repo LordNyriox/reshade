@@ -290,7 +290,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 					reshade::hooks::register_module(get_system_path() / L"dinput8.dll");
 				}
 
-#if RESHADE_ADDON == 1
+/*#if RESHADE_ADDON == 1
 				if (!GetEnvironmentVariableW(L"RESHADE_DISABLE_NETWORK_HOOK", nullptr, 0))
 				{
 					reshade::hooks::register_module(L"ws2_32.dll");
@@ -302,7 +302,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 					g_network_traffic = std::numeric_limits<long>::max(); // Special value to indicate that add-ons should never be enabled
 					reshade::addon_enabled = false;
 				}
-#endif
+#endif*/
 
 				if (!GetEnvironmentVariableW(L"RESHADE_DISABLE_GRAPHICS_HOOK", nullptr, 0))
 				{
