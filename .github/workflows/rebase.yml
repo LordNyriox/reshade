@@ -1,0 +1,46 @@
+name: Rebase
+
+on:
+  push:
+    branches:
+      - avx2
+    paths-ignore:
+      - '.github/**'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:  # Do not cancel running jobs if new commits are pushed
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+          ref: ${{ github.ref_name }}
+          submodules: false
+
+      - name: Rebase and push modified branch
+        env:
+#          GIT_AUTHOR_NAME: ${{ github.actor }}
+#          GIT_AUTHOR_EMAIL: ${{ github.actor }}@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git remote add upstream \
+            https://github.com/crosire/reshade.git
+          git fetch upstream main:refs/remotes/upstream/main
+          git merge-base upstream/main ${{ github.ref_name }}
+          git rebase upstream/main
+          git push --force-with-lease origin \
+            HEAD:${{ github.ref }}
