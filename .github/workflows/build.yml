@@ -1,32 +1,44 @@
 name: build
 
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
+#  push:
+#    branches:
+#      - main
+#  pull_request:
+#    branches:
+#      - main
+  workflow_run:
+    workflows:
+      - Rebase
+    types:
+      - completed
+  workflow_dispatch:
 
 permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: windows-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
 
     permissions:
       contents: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
+          allow-unsafe-pr-checkout: false
           fetch-depth: 0
           persist-credentials: false
-          submodules: true
+          submodules: recursive
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -35,30 +47,44 @@ jobs:
 
       - name: Build ReShade (32-bit)
         run: |
-          msbuild ReShade.sln /p:Configuration=Release /p:Platform=32-bit
+          msbuild ReShade.sln /p:Configuration=Release /p:Platform=32-bit /p:RESHADE_ADDON=1
 
       - name: Build ReShade (64-bit)
         run: |
-          msbuild ReShade.sln /p:Configuration=Release /p:Platform=64-bit
+          msbuild ReShade.sln /p:Configuration=Release /p:Platform=64-bit /p:RESHADE_ADDON=1
 
       - name: Build ReShade Setup
         run: |
           msbuild ReShade.sln /p:Configuration="Release Setup"
 
-      - name: Upload ReShade (32-bit)
-        uses: actions/upload-artifact@v7
-        with:
-          name: ReShade (32-bit)
-          path: './bin/Win32/Release/ReShade32.dll'
+      - name: Put commit date and latest tag into variables
+        run: |
+          $DATE=& git show --no-patch --format=%ci ${{ github.ref }}
+          $DATE=$DATE -split ' ' | select-object -index 0
+          echo "DATE=$DATE" >> $env:GITHUB_ENV
+          $TAG=& git describe --tags --abbrev=0 ${{ github.ref }}
+          $TAG=$TAG -split 'v' | select-object -index 1
+          echo "TAG=$TAG" >> $env:GITHUB_ENV
 
-      - name: Upload ReShade (64-bit)
-        uses: actions/upload-artifact@v7
-        with:
-          name: ReShade (64-bit)
-          path: './bin/x64/Release/ReShade64.dll'
+      - name: Rename ReShade Setup
+        run: |
+          ren ".\bin\AnyCPU\Release\ReShade Setup.exe" "ReShade_Setup_${{ env.TAG }}_${{ env.DATE }}.exe"
+
+#      - name: Upload ReShade (32-bit)
+#        uses: actions/upload-artifact@v7
+#        with:
+#          name: ReShade (32-bit)
+#          path: './bin/Win32/Release/ReShade32.dll'
+
+#      - name: Upload ReShade (64-bit)
+#        uses: actions/upload-artifact@v7
+#        with:
+#          name: ReShade (64-bit)
+#          path: './bin/x64/Release/ReShade64.dll'
 
       - name: Upload ReShade Setup
         uses: actions/upload-artifact@v7
         with:
+          archive: false
           name: ReShade Setup
-          path: './bin/AnyCPU/Release/ReShade Setup.exe'
+          path: './bin/AnyCPU/Release/ReShade_Setup_${{ env.TAG }}_${{ env.DATE }}.exe'
