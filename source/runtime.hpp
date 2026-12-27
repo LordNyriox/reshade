@@ -456,7 +456,7 @@ namespace reshade
 		ImGuiContext *_imgui_context = nullptr;
 		uint16_t _last_gamepad_buttons = 0;
 
-		bool _show_splash = true;
+		bool _show_splash = false;
 		bool _show_overlay = false;
 		unsigned int _show_fps = 2;
 		unsigned int _show_clock = false;
